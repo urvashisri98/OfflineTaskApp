@@ -1,45 +1,32 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
+import React, { useEffect } from 'react';
+import { Provider } from 'react-redux';
+import { store } from './src/app/store';
+import AppNavigator from './src/navigation/AppNavigator';
+import { useNetworkSync } from './src/hooks/useNetworkSync';
+import { loadTasksFromStorage } from './src/utils/storage';
+import { setTasks } from './src/features/tasks/taskSlice';
 
 function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
+  useNetworkSync();
 
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
+  useEffect(() => {
+    // Load tasks from storage on app startup
+    const loadTasks = async () => {
+      const tasks = await loadTasksFromStorage();
+      if (tasks.length > 0) {
+        store.dispatch(setTasks(tasks));
+      }
+    };
+    loadTasks();
+  }, []);
+
+  return <AppNavigator />;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
+export default function App() {
+  return (
+    <Provider store={store}>
+      <AppContent />
+    </Provider>
+  );
+}
